@@ -23,7 +23,11 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     throw new Error('Cannot reach the server. Is the backend running?')
   }
   if (res.status === 204) return null
-  const data = await res.json().catch(() => ({}))
+  let data
+  let broken = false
+  try { data = await res.json() } catch { data = {}; broken = true }
+  // a good status with an unreadable body (cut off, or an HTML page) is a failure, never an empty answer
+  if (broken && res.ok) throw new Error('The server sent an unreadable answer. Please try again.')
   if (!res.ok) throw Object.assign(new Error(errorText(data) || 'Something went wrong. Please try again.'), { status: res.status, data })
   return data
 }

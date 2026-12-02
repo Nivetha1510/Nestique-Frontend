@@ -8,9 +8,10 @@ import Showcase, { featuredGrid, pickGallery } from '../three/Showcase'
 import FurnishRoom from '../three/FurnishRoom'
 import { CTA, Head, Img, ProductCard, Reveal, Skeleton } from './ui'
 import Testimonials from './Testimonials'
+import ErrorBoundary from './ErrorBoundary'
 
 function Hero({ c }) {
-  const slides = c.slides?.length ? c.slides : [{}]
+  const slides = Array.isArray(c.slides) && c.slides.length ? c.slides : [{}]
   const [i, setI] = useState(0)
   const reduce = useReducedMotion()
   useEffect(() => {
@@ -19,9 +20,9 @@ function Hero({ c }) {
     return () => clearTimeout(t)
   }, [i, slides.length])
   // fetch every slide photo early so the cross-fade never shows an empty frame
-  useEffect(() => { c.slides?.forEach((x) => { if (x.image) new Image().src = x.image }) }, [c.slides])
+  useEffect(() => { Array.isArray(c.slides) && c.slides.forEach((x) => { if (x?.image) new Image().src = x.image }) }, [c.slides])
   const n = i % slides.length
-  const s = slides[n]
+  const s = slides[n] || {}
   return (
     <section className="hero">
       <AnimatePresence initial={false}>
@@ -51,7 +52,7 @@ function Hero({ c }) {
 
 function Featured({ c }) {
   const { products } = useStore()
-  const list = featuredGrid(products, c.limit)
+  const list = featuredGrid(products ?? [], c.limit)
   return (
     <section className="block">
       <div className="head-row"><Head c={c} /><CTA label={c.cta_label} link={c.cta_link} className="link" /></div>
@@ -66,9 +67,9 @@ function Categories({ c }) {
     <section className="block tint">
       <Head c={c} />
       <div className="cats">
-        {categories.filter((k) => k.count).map((k, n) => {
+        {(categories ?? []).filter((k) => k.count).map((k, n) => {
           // a category without its own image borrows a product photo
-          const image = k.image_url || products.find((x) => x.category_slug === k.slug && x.images.length)?.images[0].url
+          const image = k.image_url || (products ?? []).find((x) => x.category_slug === k.slug && x.images?.length)?.images[0]?.url
           return (
             <Reveal key={k.slug} delay={n * 0.05} className="cat-cell">
               <Link to={`/shop?category=${k.slug}`} className="cat">
@@ -85,12 +86,12 @@ function Categories({ c }) {
 
 function Offers({ c }) {
   const { offers } = useStore()
-  if (!offers.length && !c.note) return null
+  if (!(offers ?? []).length && !c.note) return null
   return (
     <section className="block">
       <Head c={c} />
       <div className="offers">
-        {offers.map((o, n) => (
+        {(offers ?? []).map((o, n) => (
           <Reveal key={o.id} delay={n * 0.08} className="offer">
             {o.image_url && <img src={o.image_url} alt="" loading="lazy" />}
             <strong>{o.percent}% off</strong>
@@ -109,9 +110,9 @@ function Offers({ c }) {
 function Gallery({ c, sections }) {
   const { products } = useStore()
   // everything already on this page in a "Featured" grid is left out
-  const shown = sections.filter((s) => s.kind === 'featured_products').flatMap((s) => featuredGrid(products, s.content?.limit))
-  const items = pickGallery(products, c, shown)
-  if (products.length && !items.length) return null
+  const shown = (sections ?? []).filter((s) => s.kind === 'featured_products').flatMap((s) => featuredGrid(products, s.content?.limit))
+  const items = pickGallery(products ?? [], c, shown)
+  if ((products ?? []).length && !items.length) return null
   return (
     <section className="belt">
       <Head c={c} center />
@@ -147,7 +148,7 @@ export function PostCard({ p }) {
 
 function BlogLatest({ c }) {
   const [posts, setPosts] = useState(null)
-  useEffect(() => { api('/blog').then(setPosts).catch(() => setPosts([])) }, [])
+  useEffect(() => { api('/blog').then((d) => setPosts(Array.isArray(d) ? d : [])).catch(() => setPosts([])) }, [])
   if (posts && !posts.length) return null
   return (
     <section className="block">
@@ -252,11 +253,17 @@ const KINDS = {
 const NO_REVEAL = ['hero', 'furnish_room', 'story_build', 'story_layers', 'testimonials'] // testimonials fade in card by card
 
 export default function Sections({ sections }) {
-  return sections.map((s) => {
-    const Comp = KINDS[s.kind]
+  const all = Array.isArray(sections) ? sections : []
+  // each section has its own safety net: one bad section is left out, the rest of the page still shows
+  return all.map((s) => {
+    const Comp = KINDS[s?.kind]
     if (!Comp) return null
-    const c = s.content || {}
-    return NO_REVEAL.includes(s.kind) ? <Comp key={s.id} c={c} /> : <Reveal key={s.id}><Comp c={c} sections={sections} /></Reveal>
+    const c = s.content && typeof s.content === 'object' ? s.content : {}
+    return (
+      <ErrorBoundary key={s.id} quiet>
+        {NO_REVEAL.includes(s.kind) ? <Comp c={c} /> : <Reveal><Comp c={c} sections={all} /></Reveal>}
+      </ErrorBoundary>
+    )
   })
 }
 

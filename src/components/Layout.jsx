@@ -41,7 +41,7 @@ export function Nav() {
         </Link>
         <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><span /><span /></button>
         <div className={`links ${open ? 'open' : ''}`}>
-          {site?.nav.map((n) => <NavLink key={n.url + n.label} to={n.url} end={n.url === '/'}>{n.label}</NavLink>)}
+          {(site?.nav ?? []).map((n) => <NavLink key={n.url + n.label} to={n.url} end={n.url === '/'}>{n.label}</NavLink>)}
           <span className="sep" />
           {user?.is_admin && <NavLink to="/admin">Admin</NavLink>}
           {user ? <><NavLink to="/account">My account</NavLink><button className="linkish" onClick={logout}>Log out</button></>
@@ -92,10 +92,10 @@ function Newsletter() {
 export function Footer() {
   const { site, categories } = useStore()
   if (!site) return null
-  const s = site.settings
-  const quick = (site.footer || []).find((c) => c.title === 'Quick Links')?.links || []
+  const s = site.settings || {}
+  const quick = (site.footer || []).find((c) => c.title === 'Quick Links')?.links ?? []
   const copy = (s.copyright || '© {year} NESTIQUE. All rights reserved.').replace('{year}', new Date().getFullYear())
-  const link = (l) => (l.url.startsWith('/') ? <Link key={l.label} to={l.url}><Arrow />{l.label}</Link>
+  const link = (l) => ((l.url ?? '').startsWith('/') ? <Link key={l.label} to={l.url}><Arrow />{l.label}</Link>
     : <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer"><Arrow />{l.label}</a>)
   return (
     <footer>
@@ -116,7 +116,7 @@ export function Footer() {
         </div>
         <div className="foot-links" role="navigation" aria-label="Shop by category">
           <h4>Shop by Category</h4>
-          {(categories || []).map((c) => <Link key={c.slug} to={`/shop?category=${c.slug}`}><Arrow />{c.name}</Link>)}
+          {(categories ?? []).map((c) => <Link key={c.slug} to={`/shop?category=${c.slug}`}><Arrow />{c.name}</Link>)}
         </div>
         <div>
           <h4>Contact Info</h4>

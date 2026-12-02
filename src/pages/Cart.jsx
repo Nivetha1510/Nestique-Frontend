@@ -24,7 +24,7 @@ export default function Cart() {
   const go = useNavigate()
   const call = async (path, opts) => { try { setCart(await api(path, opts)) } catch (e) { notify(e.message, 'error') } }
   if (!cart) return <section className="page center"><div className="loader" /></section>
-  if (!cart.items.length) return (
+  if (!cart.items?.length) return (
     <section className="page center empty"><h1 className="h2">Your cart is <em>empty.</em></h1><p className="muted">Find something you love, or ask our stylist for ideas.</p><Link className="btn" to="/shop">Browse the collection</Link></section>
   )
   const short = cart.free_shipping_over - (cart.subtotal - cart.offer_discount - cart.coupon_discount)

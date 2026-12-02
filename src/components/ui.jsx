@@ -35,7 +35,7 @@ export function Img({ src, alt = '', className = '', label }) {
 export function ProductPicture({ p, color }) {
   const [first, second] = p.images || []
   // the 3D drawing is only a stand-in for products without a photo
-  if (!first) return <Thumb shape={p.shape} color={color || p.colors[0]} alt={p.name} />
+  if (!first) return <Thumb shape={p.shape} color={color || p.colors?.[0]} alt={p.name} />
   return (
     <div className={`card-media ${second ? 'has-alt' : ''}`}>
       <img src={first.url} alt={first.alt || p.name} loading="lazy" />
@@ -78,7 +78,7 @@ export function ProductCard({ p }) {
       <div className="card-foot">
         <Price p={p} />
         {p.stock > 0
-          ? <button className="icon-btn" aria-label={`Add ${p.name} to cart`} onClick={() => addToCart(p.id, p.colors[0])}>+</button>
+          ? <button className="icon-btn" aria-label={`Add ${p.name} to cart`} onClick={() => addToCart(p.id, p.colors?.[0])}>+</button>
           : <span className="warn small">Sold out</span>}
       </div>
     </motion.article>

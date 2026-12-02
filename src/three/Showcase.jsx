@@ -34,12 +34,12 @@ export function featuredGrid(products, limit) {
 // It never repeats a product or photo from `shown`, nor shows one photo twice.
 export function pickGallery(products, c, shown = [], max = 10) {
   const ids = new Set(shown.map((p) => p.id))
-  const photos = new Set(shown.map((p) => p.images[0].url))
+  const photos = new Set(shown.map((p) => p.images?.[0]?.url))
   const free = products.filter((p) => p.images?.length && !ids.has(p.id) && !photos.has(p.images[0].url))
   if (c.source === 'featured') return pickShowcase(free, max)
   const list = c.source === 'category' ? free.filter((p) => p.category_slug === c.category) : free
   return [...list].sort((a, b) => b.id - a.id) // newest first
-    .filter((p) => { const url = p.images[0].url; if (photos.has(url)) return false; photos.add(url); return true })
+    .filter((p) => { const url = p.images?.[0]?.url; if (photos.has(url)) return false; photos.add(url); return true })
     .slice(0, max)
 }
 

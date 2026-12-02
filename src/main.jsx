@@ -40,7 +40,7 @@ function App() {
   return (
     <>
       <a href="#main" className="skip">Skip to content</a>
-      <Nav />
+      <ErrorBoundary quiet><Nav /></ErrorBoundary>
       {/* scroll up only after the old page has faded out, so it never jumps while visible */}
       <AnimatePresence mode="wait" onExitComplete={toTop}>
         {/* opacity only: a transform here would break the sticky 3D scroll sections */}

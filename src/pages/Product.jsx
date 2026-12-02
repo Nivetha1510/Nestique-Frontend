@@ -20,14 +20,14 @@ export default function Product() {
   useEffect(() => {
     setP(null); setError(''); setQty(1); setView('3d'); setPhoto(0)
     api(`/products/${slug}`).then((d) => {
-      setP(d); setColor(d.colors[0]); setView(d.images.length ? 'photo' : '3d'); document.title = `${d.name} – NESTIQUE`
+      setP(d); setColor(d.colors?.[0] ?? ''); setView(d.images?.length ? 'photo' : '3d'); document.title = `${d.name} – NESTIQUE`
     }).catch((e) => setError(e.message))
   }, [slug])
   const model = useModel(p?.slug === slug ? p.model_url : '')
   if (error) return <section className="page center"><p>{error}</p><Link className="btn" to="/shop">Back to shop</Link></section>
   // while the next product loads, the previous one is still in state
   if (!p || p.slug !== slug) return <section className="page center"><div className="loader" /></section>
-  const related = products.filter((x) => x.category_slug === p.category_slug && x.id !== p.id).slice(0, 4)
+  const related = (products ?? []).filter((x) => x.category_slug === p.category_slug && x.id !== p.id).slice(0, 4)
   const s = site?.settings
   const builtIn = model.status === 'none' || model.status === 'failed'
   // a model without any upholstery cannot show colours, so it gets no swatches
@@ -38,7 +38,7 @@ export default function Product() {
       <div className="product">
         <div>
           <div className="viewer">
-            {p.images.length > 0 && (
+            {p.images?.length > 0 && (
               <div className="view-tabs">
                 <button className={view === 'photo' ? 'on' : ''} onClick={() => setView('photo')}>Photos</button>
                 <button className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')}>3D view</button>
@@ -53,7 +53,7 @@ export default function Product() {
               ) : (
                 <motion.div key="photo" className="fill photos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <img src={p.images[photo].url} alt={p.images[photo].alt} />
-                  <div className="strip">{p.images.map((im, i) => <button key={im.url} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)}><img src={im.url} alt="" /></button>)}</div>
+                  <div className="strip">{(p.images ?? []).map((im, i) => <button key={im.url} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)}><img src={im.url} alt="" /></button>)}</div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -69,7 +69,7 @@ export default function Product() {
             <>
               <p className="label">Colour: <b>{color}</b></p>
               <div className="swatches">
-                {p.colors.map((c) => (
+                {(p.colors ?? []).map((c) => (
                   <motion.button key={c} whileTap={{ scale: 0.9 }} title={c} aria-label={c} aria-pressed={c === color}
                     className={c === color ? 'on' : ''} style={{ background: COLORS[c] || c }} onClick={() => setColor(c)} />
                 ))}
